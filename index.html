@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#6d28d9" />
+    
+    <!-- iOS PWA tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Grid Runner" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neural Grid Runner</title>
+    <meta name="description" content="A body-controlled 3D maze runner game using real-time pose tracking." />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+    <script type="module" crossorigin src="/assets/index-h9JJT4Ca.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BwEvOEfn.css">
+  </head>
+  <body>
+
+    <!-- 3D Game Canvas -->
+    <div id="game-container">
+      <canvas id="game-canvas"></canvas>
+    </div>
+
+    <!-- ═══════════════════════════════
+         IN-GAME HUD PANEL
+    ═══════════════════════════════ -->
+    <div id="hud-container" class="hidden">
+      <!-- Full screen calibration guidance gate -->
+      <div id="calibration-hud-overlay" class="hud-calibration-gate">
+        <div class="gate-box">
+          <span class="gate-spinner">⚡</span>
+          <span class="gate-title">LINKING BIOMETRICS</span>
+          <span id="gate-progress" class="gate-desc">Camera connecting... Please stand still.</span>
+        </div>
+      </div>
+
+      <!-- Left Stats Panel -->
+      <div class="hud-panel" id="stats-panel">
+        <div class="hud-brand">NEURAL GRID RUNNER</div>
+        <div id="minimap-container">
+          <canvas id="minimap-canvas" width="160" height="160"></canvas>
+          <span class="minimap-label">MINIMAP SYSTEM</span>
+        </div>
+        <div class="hud-stats">
+          <div class="stat-row"><span class="stat-label">Level</span><span class="stat-value" id="hud-level-val">1 / 10</span></div>
+          <div class="stat-row"><span class="stat-label">Grid Size</span><span class="stat-value mono" id="hud-maze-size">11×11</span></div>
+          <div class="stat-row"><span class="stat-label">Status</span><span class="stat-value active-green" id="game-status-text">ACTIVE</span></div>
+          <div class="stat-row"><span class="stat-label">Time</span><span class="stat-value mono" id="game-timer">00:00</span></div>
+        </div>
+        <button id="btn-abort" class="hud-exit-btn">Abort Session</button>
+      </div>
+
+      <!-- Right Camera Feed -->
+      <div class="hud-panel" id="camera-panel">
+        <div class="panel-eyebrow">BIOMETRIC TRACKING</div>
+        <div class="video-container" id="gameplay-video-wrapper">
+          <canvas id="pose-overlay"></canvas>
+          <div class="camera-status" id="camera-status-label">INITIALIZING CAMERA...</div>
+        </div>
+      </div>
+
+      <!-- Bottom Action HUD -->
+      <div id="action-hud">
+        <div class="action-btn" id="act-left" data-key="a">
+          <span class="action-arrow">←</span>
+          <span class="action-label">Turn Left</span>
+          <kbd class="key-badge">A</kbd>
+        </div>
+        <div class="action-btn action-center" id="act-forward" data-key="w">
+          <span class="action-arrow">↑</span>
+          <span class="action-label" id="act-forward-label">IDLE</span>
+          <kbd class="key-badge">W</kbd>
+        </div>
+        <div class="action-btn" id="act-right" data-key="d">
+          <span class="action-arrow">→</span>
+          <span class="action-label">Turn Right</span>
+          <kbd class="key-badge">D</kbd>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════
+         MAIN MENU LAUNCHER (Console Style)
+    ═══════════════════════════════ -->
+    <div id="menu-overlay" class="screen">
+      <!-- High-quality cinematic background image -->
+      <div class="menu-bg"></div>
+      <div class="menu-bg-overlay"></div>
+
+      <div class="launcher-shell">
+        <!-- Sidebar Navigation Column -->
+        <div class="launcher-sidebar">
+          
+          <!-- Logo & Header -->
+          <header class="launcher-header">
+            <span class="launcher-tagline">POSE GESTURE CONTROLLED GAMEPLAY</span>
+            <h1 class="launcher-title">NEURAL<br>GRID RUNNER</h1>
+            <p class="launcher-desc">Navigate complex mazes using your body. Tilt head to steer, raise wrists above shoulders to run.</p>
+          </header>
+
+          <!-- Navigation Menu Panels -->
+          <!-- Main Panel -->
+          <div id="menu-main-panel" class="launcher-menu-panel">
+            <button id="btn-start-run" class="launcher-btn primary-launcher-btn" data-ripple>
+              <span class="btn-icon-slot">▶</span>
+              <span class="btn-text-slot">
+                <span class="btn-main-txt">START RUN</span>
+                <span class="btn-sub-txt">Launch simulation from Level 1</span>
+              </span>
+            </button>
+
+            <button id="btn-open-levels" class="launcher-btn" data-ripple>
+              <span class="btn-icon-slot">⊞</span>
+              <span class="btn-text-slot">
+                <span class="btn-main-txt">SELECT LEVEL</span>
+                <span class="btn-sub-txt">Choose a sector (Level 1–10)</span>
+              </span>
+            </button>
+
+            <button id="btn-open-calibrate" class="launcher-btn" data-ripple>
+              <span class="btn-icon-slot">◎</span>
+              <span class="btn-text-slot">
+                <span class="btn-main-txt">CAMERA CALIBRATION</span>
+                <span class="btn-sub-txt">Set up gesture neutral baseline</span>
+              </span>
+            </button>
+
+            <button id="btn-open-howto" class="launcher-btn" data-ripple>
+              <span class="btn-icon-slot">?</span>
+              <span class="btn-text-slot">
+                <span class="btn-main-txt">INSTRUCTIONS</span>
+                <span class="btn-sub-txt">How to control using camera</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- Level Select Sub-Panel -->
+          <div id="menu-levels-panel" class="launcher-menu-panel hidden">
+            <button class="back-link btn-back">← Return to Main Menu</button>
+            <h2 class="sub-heading">SELECT LEVEL</h2>
+            <div class="level-list">
+              <button class="level-row active-level" data-level="1"><span class="lr-num">01</span><span class="lr-info"><span class="lr-name">The Gauntlet</span><span class="lr-size">11 × 11</span></span><span class="lr-badge lvl-green">Beginner</span></button>
+              <button class="level-row" data-level="2"><span class="lr-num">02</span><span class="lr-info"><span class="lr-name">Crossroads</span><span class="lr-size">13 × 13</span></span><span class="lr-badge lvl-green">Easy</span></button>
+              <button class="level-row" data-level="3"><span class="lr-num">03</span><span class="lr-info"><span class="lr-name">The Labyrinth</span><span class="lr-size">15 × 15</span></span><span class="lr-badge lvl-green">Easy+</span></button>
+              <button class="level-row" data-level="4"><span class="lr-num">04</span><span class="lr-info"><span class="lr-name">Winding Paths</span><span class="lr-size">17 × 17</span></span><span class="lr-badge lvl-cyan">Medium</span></button>
+              <button class="level-row" data-level="5"><span class="lr-num">05</span><span class="lr-info"><span class="lr-name">The Tangle</span><span class="lr-size">19 × 19</span></span><span class="lr-badge lvl-cyan">Medium+</span></button>
+              <button class="level-row" data-level="6"><span class="lr-num">06</span><span class="lr-info"><span class="lr-name">Neural Knot</span><span class="lr-size">21 × 21</span></span><span class="lr-badge lvl-violet">Hard</span></button>
+              <button class="level-row" data-level="7"><span class="lr-num">07</span><span class="lr-info"><span class="lr-name">The Abyss</span><span class="lr-size">23 × 23</span></span><span class="lr-badge lvl-violet">Hard+</span></button>
+              <button class="level-row" data-level="8"><span class="lr-num">08</span><span class="lr-info"><span class="lr-name">Chaos Grid</span><span class="lr-size">25 × 25</span></span><span class="lr-badge lvl-orange">Expert</span></button>
+              <button class="level-row" data-level="9"><span class="lr-num">09</span><span class="lr-info"><span class="lr-name">The Web</span><span class="lr-size">27 × 27</span></span><span class="lr-badge lvl-orange">Master</span></button>
+              <button class="level-row" data-level="10"><span class="lr-num">10</span><span class="lr-info"><span class="lr-name">Infinite Void</span><span class="lr-size">29 × 29</span></span><span class="lr-badge lvl-red">Extreme</span></button>
+            </div>
+          </div>
+
+          <!-- Calibration Sub-Panel -->
+          <div id="menu-calibrate-panel" class="launcher-menu-panel hidden">
+            <button class="back-link btn-back">← Return to Main Menu</button>
+            <h2 class="sub-heading">CALIBRATION</h2>
+            <p class="launcher-desc" style="margin-bottom: 12px;">Ensure your shoulders and upper body are fully visible in the frame below.</p>
+            <div class="menu-video-container" id="menu-video-wrapper">
+              <canvas id="menu-pose-overlay"></canvas>
+              <div class="camera-status" id="menu-camera-status-label">CONNECTING WEBCAM...</div>
+            </div>
+            <div class="calib-controls">
+              <div id="menu-calibration-hint" class="calib-feedback-box">Waiting for tracking feed...</div>
+              <button id="btn-menu-calibrate" class="launcher-btn" style="margin-top: 10px;">
+                <span class="btn-icon-slot">◎</span>
+                <span class="btn-text-slot">
+                  <span class="btn-main-txt">MANUAL CALIBRATE</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- How to Play Sub-Panel -->
+          <div id="menu-howto-panel" class="launcher-menu-panel hidden">
+            <button class="back-link btn-back">← Return to Main Menu</button>
+            <h2 class="sub-heading">CONTROLS</h2>
+            <div class="instructions-list">
+              <div class="instruct-item">
+                <span class="instruct-icon">🙌</span>
+                <div class="instruct-content">
+                  <h3>Toggle Walk Mode</h3>
+                  <p>Raise both wrists above shoulder height. Do it again to stop walking.</p>
+                </div>
+              </div>
+              <div class="instruct-item">
+                <span class="instruct-icon">↔</span>
+                <div class="instruct-content">
+                  <h3>Head Tilt steering</h3>
+                  <p>Gently tilt head left or right (30° angle) to steer inside the maze paths.</p>
+                </div>
+              </div>
+              <div class="instruct-item">
+                <span class="instruct-icon">🎯</span>
+                <div class="instruct-content">
+                  <h3>Reach the Portal</h3>
+                  <p>Find the green neon portal ring located at the maze exit to proceed.</p>
+                </div>
+              </div>
+              <div class="instruct-item">
+                <span class="instruct-icon">⌨</span>
+                <div class="instruct-content">
+                  <h3>Keyboard Override</h3>
+                  <p><kbd>W</kbd> toggles walk &nbsp;·&nbsp; <kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> turn.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /launcher-sidebar -->
+
+        <!-- Right Side Panel (Clean, empty layout to showcase background image) -->
+        <div class="launcher-main-showcase"></div>
+      </div>
+    </div><!-- /menu-overlay -->
+
+    <!-- ═══════════════════════════════
+         LEVEL COMPLETE OVERLAY
+    ═══════════════════════════════ -->
+    <div id="level-clear-overlay" class="screen hidden">
+      <div class="overlay-card">
+        <div class="completion-pill">LEVEL CLEARED</div>
+        <h2 class="completion-title">SUCCESS</h2>
+        <div class="completion-stats">
+          <div class="comp-stat-box">
+            <span class="comp-val" id="lvl-clear-time">00:00</span>
+            <span class="comp-label">Elapsed Time</span>
+          </div>
+          <div class="comp-stat-box">
+            <span class="comp-val cyan" id="lvl-next-num">02</span>
+            <span class="comp-label">Next Level</span>
+          </div>
+        </div>
+        <button id="btn-next-level" class="launcher-btn primary-launcher-btn" style="width: 100%;">
+          <span class="btn-icon-slot">▶</span>
+          <span class="btn-text-slot"><span class="btn-main-txt">PROCEED TO NEXT LEVEL</span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════
+         VICTORY GAME CLEAR OVERLAY
+    ═══════════════════════════════ -->
+    <div id="celebration-overlay" class="screen hidden">
+      <div class="overlay-card final-victory-card">
+        <div class="completion-pill victory-pill">SYSTEM COMPLETE</div>
+        <h2 class="completion-title">VICTORY</h2>
+        <p class="launcher-desc" style="text-align: center; margin-bottom: 12px;">Every maze sector has been successfully navigated.</p>
+        <div class="completion-stats">
+          <div class="comp-stat-box">
+            <span class="comp-val" id="final-time">00:00</span>
+            <span class="comp-label">Total Time</span>
+          </div>
+          <div class="comp-stat-box">
+            <span class="comp-val cyan">S+</span>
+            <span class="comp-label">Performance Rank</span>
+          </div>
+        </div>
+        <button id="btn-restart" class="launcher-btn primary-launcher-btn" style="width: 100%;">
+          <span class="btn-icon-slot">↺</span>
+          <span class="btn-text-slot"><span class="btn-main-txt">RESTART SIMULATION</span></span>
+        </button>
+      </div>
+    </div>
+
+
+    <script>
+    // Console menu button ripple effect
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('[data-ripple]');
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      const ripple = document.createElement('span');
+      const size = Math.max(rect.width, rect.height) * 2;
+      ripple.className = 'launcher-ripple';
+      ripple.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - rect.left - size/2}px;top:${e.clientY - rect.top - size/2}px;`;
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+    });
+
+    // PWA Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then((reg) => console.log('Service Worker registered successfully:', reg.scope))
+          .catch((err) => console.warn('Service Worker registration failed:', err));
+      });
+    }
+    </script>
+  </body>
+</html>
