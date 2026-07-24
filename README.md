@@ -12,6 +12,17 @@ The system tracks 33 body keypoints with **Google MediaPipe Pose**, enabling pla
 
 ---
 
+## 🔗 Upstream Sources, Credits & Repository Lineage
+
+This project evolved from open-source 3D runner game engines and webcam biometric tracking frameworks:
+
+- **Original Base Game Engine**: Forked and adapted from [`mujtaba-io/3d-endless-runner`](https://github.com/mujtaba-io/3d-endless-runner) by **mujtaba-io**.
+- **Web App & Netlify Pipeline**: Deployed as an interactive WebGL PWA via Netlify at [`Me-jithin/maze-action-runner`](https://github.com/Me-jithin/maze-action-runner).
+- **Desktop Python Bridge Subsystem**: Companion Python gesture emulator repository at [`Me-jithin/body-action-runner`](https://github.com/Me-jithin/body-action-runner) (utilizing `pyautogui`, `vgamepad`, and `pose_emulator_app.py` to map body pose keypoints into virtual OS keyboard inputs).
+- **Godot Project Source**: Engine source adaptation maintained at [`Me-jithin/godot-runner`](https://github.com/Me-jithin/godot-runner).
+
+---
+
 ## 🛠️ How This Game Was Developed & Built
 
 ### 1. Technology Stack
@@ -54,17 +65,6 @@ flowchart TD
 
 ---
 
-### 3. Dual Project Architecture (Web & Native Python Bridge)
-
-This project has two deployment targets developed in tandem:
-
-1. **WebGL Browser Engine** (`maze-action-runner`):
-   - Pure client-side HTML5 + Three.js + MediaPipe JS running in any modern web browser.
-2. **Native Python & Godot Engine Desktop Bridge** (`body-action-runner`):
-   - A companion Python bridge (`pose_emulator_app.py`, `pose_to_keys.py`) using `pyautogui` / `vgamepad` to intercept webcam pose keypoints and send virtual keystrokes directly to native desktop games or Godot WebAssembly exports (`index.wasm`, `index.pck`).
-
----
-
 ## 🎮 Game Modes & Maze Sectors
 
 | Sector | Name | Grid Size | Difficulty |
@@ -104,21 +104,13 @@ npx http-server -p 8000
 
 ---
 
-## 🐙 Git Workflow & Repository Management
+## 🐙 Git Workflow & Related Repositories
 
-### Initializing and Pushing Updates
-```bash
-# 1. Clone or initialize Git
-git init
-git remote add origin https://github.com/Me-jithin/maze-action-runner.git
-
-# 2. Stage & Commit changes
-git add .
-git commit -m "feat: Add Three.js WebGL engine, MediaPipe Pose tracking, and PWA manifest"
-
-# 3. Push to GitHub
-git push -u origin main
-```
+### Cloned & Upstream Repositories
+- **Original Base Game**: [`https://github.com/mujtaba-io/3d-endless-runner.git`](https://github.com/mujtaba-io/3d-endless-runner.git)
+- **Godot Project Source**: [`https://github.com/Me-jithin/godot-runner.git`](https://github.com/Me-jithin/godot-runner.git)
+- **Desktop Python Pose Controller**: [`https://github.com/Me-jithin/body-action-runner.git`](https://github.com/Me-jithin/body-action-runner.git)
+- **Primary Web App**: [`https://github.com/Me-jithin/maze-action-runner.git`](https://github.com/Me-jithin/maze-action-runner.git)
 
 ---
 
@@ -135,7 +127,7 @@ maze-action-runner/
 ├── assets/                 # Compiled Vite production bundle
 │   ├── index-bwevoefn.css  # Cyberpunk HUD styling
 │   └── index-h9jjt4ca.js   # Three.js 3D engine & MediaPipe Pose tracker
-├── README.md               # Architecture, Development Guide & Controls
+├── README.md               # Architecture, Development Guide & Credits
 └── .gitignore              # Git exclusion manifest
 ```
 
