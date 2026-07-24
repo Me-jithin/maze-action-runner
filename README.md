@@ -1,93 +1,124 @@
 # 🏃 Neural Grid Runner — 3D Pose-Controlled Maze Game
 
-> **Body-Controlled 3D WebGL Maze Runner Game Powered by MediaPipe Pose Biometric Tracking & Web Audio**
+> **3D WebGL Action Maze Game Powered by MediaPipe Pose Tracking, Three.js 3D Engine, and PWA Architecture**
 
 ---
 
 ## 📌 Executive Overview
 
-**Neural Grid Runner** (Maze Action Runner) is a web-based 3D action maze game where the player controls character movement through **physical body movements and head gestures captured in real time via their webcam**.
+**Neural Grid Runner** (Maze Action Runner) is a web-based 3D action maze game where players navigate complex 3D grid environments using **real-time physical body gestures captured via their webcam**. 
 
-Using **Google MediaPipe Pose Tracking**, the game maps 33 body keypoints into real-time gameplay actions—allowing players to walk, run, and steer through 10 progressively complex maze sectors without touch or keyboard inputs.
-
----
-
-## ✨ Features & Game Mechanics
-
-- 🧍 **Touch-Free Biometric Tracking**: Powered by MediaPipe Pose tracking across 33 keypoints.
-- 🏃 **Wrist Height Walk Engine**: Raising both wrists above shoulder height toggles forward movement on/off.
-- ↔️ **Head Tilt Steering**: Tilting your head left or right (30° baseline threshold) steers your avatar through maze corridors.
-- 🌀 **10 Progressive Maze Sectors**:
-  - **Level 1**: The Gauntlet (11×11)
-  - **Level 3**: The Labyrinth (15×15)
-  - **Level 5**: The Tangle (19×19)
-  - **Level 7**: The Abyss (23×23)
-  - **Level 10**: Infinite Void (29×29 Extreme)
-- 🗺️ **Real-Time Minimap & HUD**: Displays current coordinates, timer, active status, level difficulty, and biometric tracking feed overlay.
-- ⌨️ **Keyboard Fallback Overrides**: `<W>` to toggle walk, `<A>` / `<D>` or `<Left>` / `<Right>` arrows to steer.
-- 📱 **Progressive Web App (PWA)**: Includes offline Service Worker (`sw.js`) and PWA web app manifest.
+The system tracks 33 body keypoints with **Google MediaPipe Pose**, enabling players to run, stop, and steer through 10 progressive maze sectors without physical controllers, keyboards, or touch inputs.
 
 ---
 
-## 🏗️ System Architecture & Biometric Gesture Mapping
+## 🛠️ How This Game Was Developed & Built
+
+### 1. Technology Stack
+- **3D Graphics Engine**: Built on **Three.js** (WebGL renderer, perspective camera system, custom lighting shaders, 3D wall geometries, and neon exit portals).
+- **Biometric Computer Vision**: **Google MediaPipe Pose API** (`@mediapipe/pose` & `@mediapipe/camera_utils`) extracting 33 3D body keypoints in real time.
+- **Frontend Architecture**: HTML5 + Vanilla JS compiled and bundled using **Vite**.
+- **Progressive Web App (PWA)**: Includes Service Worker (`sw.js`) and Web Manifest (`manifest.json`) for full offline playability and mobile home-screen installation.
+- **Typography & Aesthetics**: Cybernetic dark-mode interface styled with Google Fonts (`Space Grotesk`, `Inter`, `JetBrains Mono`).
+
+---
+
+### 2. Biometric Motion Engine & Gesture Math
 
 ```mermaid
 flowchart TD
-    A[Webcam Video Stream] --> B[MediaPipe Pose Tracking Engine]
-    B --> C[33 Body Keypoints Extraction]
+    A[Webcam 30 FPS Video Feed] --> B[MediaPipe Pose Estimator]
+    B --> C[Extract 33 3D Body Landmarks]
     
-    C --> D{Wrist Keypoints #15, #16 > Shoulder Height #11, #12?}
-    D -- Yes --> E[Toggle Walk/Run Forward Movement Mode]
+    C --> D{Wrists #15, #16 Above Shoulders #11, #12?}
+    D -- Yes --> E[Toggle Forward Run Mode]
     
-    C --> F{Head & Ear Landmarks Angle Tilt > 30°?}
+    C --> F{Head/Ear Landmark Roll Angle > 30°?}
     F -- Left Tilt --> G[Steer Left Corridor]
     F -- Right Tilt --> H[Steer Right Corridor]
     
-    E --> I[3D Game World & Physics Render Loop]
+    E --> I[Three.js 3D Physics Engine & Camera Step Update]
     G --> I
     H --> I
     
-    I --> J[Check Goal Portal Collision & Update Minimap HUD]
+    I --> J[Check Goal Portal Collision & Render Minimap HUD]
 ```
 
-### Biometric Gesture Definitions
-
-| Action | Biometric Motion | Keyboard Fallback |
-| :--- | :--- | :--- |
-| **Toggle Walk / Idle** | Raise both wrists above shoulder height | `<W>` |
-| **Steer Left** | Tilt head left relative to shoulder axis | `<A>` or `←` |
-| **Steer Right** | Tilt head right relative to shoulder axis | `<D>` or `→` |
-| **Exit Portal Goal** | Reach green neon exit ring | N/A |
+#### Key Movement Formulas:
+1. **Forward Run Motion**:
+   $$\text{Run State} = \begin{cases} \text{Active} & \text{if } y_{\text{wrist\_L}} < y_{\text{shoulder\_L}} \text{ and } y_{\text{wrist\_R}} < y_{\text{shoulder\_R}} \\ \text{Idle} & \text{otherwise} \end{cases}$$
+2. **Head Steering Angle**:
+   $$\theta_{\text{steering}} = \arctan2(y_{\text{nose}} - y_{\text{shoulder\_mid}}, x_{\text{nose}} - x_{\text{shoulder\_mid}})$$
+   - $\theta > +30^\circ \implies \text{Turn Right}$
+   - $\theta < -30^\circ \implies \text{Turn Left}$
 
 ---
 
-## 🚀 Quickstart: Running Locally
+### 3. Dual Project Architecture (Web & Native Python Bridge)
 
-Browsers enforce WebRTC security policies on camera access, requiring a local HTTP server.
+This project has two deployment targets developed in tandem:
 
-### Option 1: Python HTTP Server (Recommended)
+1. **WebGL Browser Engine** (`maze-action-runner`):
+   - Pure client-side HTML5 + Three.js + MediaPipe JS running in any modern web browser.
+2. **Native Python & Godot Engine Desktop Bridge** (`body-action-runner`):
+   - A companion Python bridge (`pose_emulator_app.py`, `pose_to_keys.py`) using `pyautogui` / `vgamepad` to intercept webcam pose keypoints and send virtual keystrokes directly to native desktop games or Godot WebAssembly exports (`index.wasm`, `index.pck`).
+
+---
+
+## 🎮 Game Modes & Maze Sectors
+
+| Sector | Name | Grid Size | Difficulty |
+| :--- | :--- | :--- | :--- |
+| **01** | The Gauntlet | 11 × 11 | Beginner |
+| **02** | Crossroads | 13 × 13 | Easy |
+| **03** | The Labyrinth | 15 × 15 | Easy+ |
+| **04** | Winding Paths | 17 × 17 | Medium |
+| **05** | The Tangle | 19 × 19 | Medium+ |
+| **06** | Neural Knot | 21 × 21 | Hard |
+| **07** | The Abyss | 23 × 23 | Hard+ |
+| **08** | Chaos Grid | 25 × 25 | Expert |
+| **09** | The Web | 27 × 27 | Master |
+| **10** | Infinite Void | 29 × 29 | Extreme |
+
+---
+
+## 🚀 How to Setup & Run Locally
+
+Web browsers enforce strict security policies regarding camera permissions. To run the game, **you must serve it over an HTTP server**.
+
+### Method 1: Python Built-In HTTP Server (Recommended)
 ```bash
-# 1. Navigate to the project folder
-cd c:/Users/JITHIIN/Downloads/maze-action-runner
+# 1. Clone the repository
+git clone https://github.com/Me-jithin/maze-action-runner.git
+cd maze-action-runner
 
-# 2. Launch HTTP server
+# 2. Start Python server
 python -m http.server 8000
 ```
-👉 Open **`http://localhost:8000`** in Google Chrome, Microsoft Edge, or Safari.
+👉 Open **`http://localhost:8000`** in Chrome, Edge, or Safari.
 
-### Option 2: Node.js / NPM
+### Method 2: Node.js / NPM HTTP Server
 ```bash
 npx http-server -p 8000
 ```
 
 ---
 
-## 🎮 Interface & HUD Elements
+## 🐙 Git Workflow & Repository Management
 
-- **Minimap System**: Displays real-time top-down position relative to maze walls and the exit portal.
-- **Biometric Tracking Overlay**: Shows skeletal keypoint lines overlaid on live camera feed.
-- **Camera Calibration Gate**: Automatically sets neutral head tilt baseline upon launching simulation.
-- **Level Completion Screen**: Displays completion time, rank, and proceed controls.
+### Initializing and Pushing Updates
+```bash
+# 1. Clone or initialize Git
+git init
+git remote add origin https://github.com/Me-jithin/maze-action-runner.git
+
+# 2. Stage & Commit changes
+git add .
+git commit -m "feat: Add Three.js WebGL engine, MediaPipe Pose tracking, and PWA manifest"
+
+# 3. Push to GitHub
+git push -u origin main
+```
 
 ---
 
@@ -95,20 +126,20 @@ npx http-server -p 8000
 
 ```
 maze-action-runner/
-├── index.html              # Main HTML5 game shell & UI screens
+├── index.html              # Console launcher & game HUD interface
 ├── sw.js                   # Progressive Web App (PWA) Service Worker
-├── manifest.json           # PWA installation manifest
-├── favicon.svg             # Game icon
+├── manifest.json           # PWA Web Manifest
+├── favicon.svg             # Web icon
 ├── character.png           # 3D Player character sprite asset
-├── menu-bg.png             # Console launcher background graphic
-├── assets/                 # Bundled JavaScript & CSS build files
-│   ├── index-bwevoefn.css  # UI Styling & HUD theme
-│   └── index-h9jjt4ca.js   # MediaPipe Pose & WebGL game loop
-├── README.md               # Documentation & Architecture Overview
-└── .gitignore              # Git exclusion rules
+├── menu-bg.png             # Console background graphic asset
+├── assets/                 # Compiled Vite production bundle
+│   ├── index-bwevoefn.css  # Cyberpunk HUD styling
+│   └── index-h9jjt4ca.js   # Three.js 3D engine & MediaPipe Pose tracker
+├── README.md               # Architecture, Development Guide & Controls
+└── .gitignore              # Git exclusion manifest
 ```
 
 ---
 
 ## 📜 License
-MIT License — Open Source for interactive web applications.
+MIT License — Open Source for educational, creative coding, and computer vision projects.
